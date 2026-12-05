@@ -1,1 +1,1 @@
-from data import RailAPI, Station
+from .data import RailAPI, Station
