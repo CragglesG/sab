@@ -4,6 +4,8 @@ import reflex as rx
 
 # from rxconfig import config
 
+import reflex_mapcn as mapcn
+
 
 class State(rx.State):
     """The app state."""
@@ -19,11 +21,20 @@ def index() -> rx.Component:
                 "welcome  ",
                
             ),
-            rx.image(
-                src="https://www.irishrail.ie/images/maps/pdf/intercity-map.pdf",
-                alt="rail",
-                width="100px",
-                height="auto",
+            rx.box(
+                mapcn.map(
+                    mapcn.map_controls(position="top-right", show_compass=True),
+                    mapcn.map_marker(
+                        mapcn.marker_content(),          # default blue dot
+                        mapcn.marker_tooltip("Caracas"),
+                        mapcn.marker_popup(rx.text("Hello from Caracas"), close_button=True),
+                        longitude=-66.9036,
+                        latitude=10.4806,
+                    ),
+                    center=[-66.9036, 10.4806],
+                    zoom=11,
+                ),
+                height="480px",
             ),
             rx.link(
                 rx.button("Check out our docs!"),
