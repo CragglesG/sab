@@ -1,3 +1,6 @@
+from xml.etree.ElementTree import Element
+
+
 import xml.etree.ElementTree as ET
 
 import requests
@@ -22,6 +25,7 @@ class Station:
         train_data = extract_dict(trains)
 
         return train_data
+
 
 class RailAPI:
     def __init__(self):
@@ -62,6 +66,26 @@ class RailAPI:
             return station[0]
         else:
             return stations[-1]
+
+    def get_trains_origin(self, code):
+        trains = ET.fromstring(requests.get(f"http://api.irishrail.ie/realtime/realtime.asmx/getStationDataByCodeXML?StationCode={code}").content)
+
+        train_data = extract_dict(trains)
+
+        try:
+            return [train for train in train_data if train["Origin"] == name_code[code]]
+        except KeyError:
+            return [{"Origin": "None", "Destination": "None"}]
+
+    def get_trains_dest(self, code):
+        trains = ET.fromstring(requests.get(f"http://api.irishrail.ie/realtime/realtime.asmx/getStationDataByCodeXML?StationCode={code}").content)
+
+        train_data = extract_dict(trains)
+
+        try:
+            return [train for train in train_data if train["Destination"] == name_code[code]]
+        except KeyError:
+            return [{"Origin": "None", "Destination": "None"}]
 
 def extract_dict(tree: ET.Element):
     objs = [obj for obj in tree]

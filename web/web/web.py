@@ -1,10 +1,11 @@
+from fnmatch import filterfalse
 import os
 
 import reflex as rx
 import reflex_mapcn as mapcn
 from dotenv import load_dotenv
 
-from src.sab import RailAPI, Station, name_code
+from src.sab import RailAPI, name_code
 
 load_dotenv("../.env")
 
@@ -12,6 +13,13 @@ rail_api = RailAPI()
 
 class State(rx.State):
     """The app state."""
+
+class InfoState(rx.State):
+    switch_state: bool = False
+
+    @rx.event
+    def switch(self, switch: bool):
+        self.switch_state = switch
 
 def get_markers():
     return [mapcn.map_marker(
@@ -21,6 +29,32 @@ def get_markers():
         latitude = float(stat.lat),
         on_click=rx.redirect(f"/{stat.code}")
     ) for stat in rail_api.get_stations()]
+
+def train_info(train):
+    return rx.vstack(
+        rx.heading(
+            f"{train["Origin"]} - {train["Destination"]}",
+            as_="h5",
+            size="4",
+            weight="bold",
+            color="black"
+        ),
+        rx.text(
+            f"Late: {train["Lastlocation"]}",
+            size="3",
+            color="black"
+        ),
+        rx.text(
+            f"Late: {train["Late"]}",
+            size="3",
+            color="black"
+        ),
+        rx.text(
+            f"Arriving at: {train["Exparrival"]}",
+            size="3",
+            color="black"
+        )
+    )
 
 def index() -> rx.Component:
     return rx.box(
@@ -63,6 +97,65 @@ def index() -> rx.Component:
                             "gap": "0.5em"
                         }
                     ),
+                    rx.box(
+                        rx.heading(
+                            "Arrivals",
+                            as_="h4",
+                            size="5",
+                            color="black",
+                            style={
+                                "display": "flex",
+                                "align-items": "center",
+                                "padding": "0.2em",
+                            }
+                        ),
+                        rx.switch(
+                            on_change=InfoState.switch,
+                            style = {
+                                "display": "flex",
+                                "align-items": "center",
+                            }
+                        ),
+                        rx.heading(
+                            "Departures",
+                            as_="h4",
+                            size="5",
+                            color="black",
+                            style={
+                                "display": "flex",
+                                "align-items": "center",
+                                "padding": "0.2em",
+                                "border-radius": "0.5em",
+                                "border-colour": "grey",
+                                "border-thickness": "1px",
+                            }
+                        ),
+                        style={
+                            "display": "flex",
+                            "flex-direction": "row",
+                            "gap": "3em",
+                            "align-items": "center"
+                        }
+                    ),
+                    rx.box(
+                        rx.cond(
+                            InfoState.switch_state,
+                            rx.foreach(
+                                rail_api.get_trains_dest(State.station_code),
+                                train_info
+                            ),
+                            rx.foreach(
+                                rail_api.get_trains_origin(State.station_code),
+                                train_info
+                            )
+                        ),
+                        style={
+                            "display": "flex",
+                            "flex-direction": "row",
+                            "gap": "3em",
+                            "align-items": "center"
+                        }
+                    ),
                     style={
                         "position": "fixed",
                         "z-index": "10",
@@ -72,7 +165,7 @@ def index() -> rx.Component:
                         "border-radius": "0.75em",
                         "display": "flex",
                         "padding": "0.6em",
-                        "flex-direction": "row",
+                        "flex-direction": "column",
                         "justify-content": "left",
                         "min-width": "20vw"
                     },
