@@ -4,7 +4,7 @@ import reflex as rx
 import reflex_mapcn as mapcn
 from dotenv import load_dotenv
 
-from src.sab import RailAPI, Station
+from src.sab import RailAPI, Station, name_code
 
 load_dotenv("../.env")
 
@@ -17,29 +17,12 @@ def get_markers():
     return [mapcn.map_marker(
         mapcn.marker_content(),
         mapcn.marker_label(stat.name),
-        mapcn.marker_tooltip(rx.text("At some point this will bring up a list of arrivals and departures for the station you selected.")),
         longitude = float(stat.long),
         latitude = float(stat.lat),
         on_click=rx.redirect(f"/{stat.code}")
     ) for stat in rail_api.get_stations()]
 
-def get_station_details(code):
-    stations = rail_api.get_stations()
-    # Defensive: handle None and ensure string comparison
-    if not code:
-        return None
-    for stat in stations:
-        if str(stat.code) == str(code):
-            return stat
-    return None  # Return None if not found
-
-def redir():
-    rx.call_script("window.history.back()")
-
-def index(station_code: str | None = None) -> rx.Component:
-    print("station_code:", station_code)  # Debug: see what is passed
-    # Get the station details or fallback
-    station = get_station_details(station_code) if station_code else None
+def index() -> rx.Component:
     return rx.box(
             mapcn.map(
                 mapcn.map_controls(position="top-right", show_compass=True),
@@ -54,16 +37,16 @@ def index(station_code: str | None = None) -> rx.Component:
                 style={"position": "absolute", "z-index": "0"}
             ),
             rx.cond(
-                station is not None,
+                rx.State.station_code.is_not_none(),
                 rx.box(
                     rx.box(
-                        rx.icon(tag="arrow_left", color="black", onclick=redir(), style={
+                        rx.icon(tag="arrow_left", color="black", on_click=rx.call_script("window.history.back()"), style={
                             "height":"100%",
                             "display": "flex",
                             "align-items": "center"
                         }),
                         rx.heading(
-                            station.name if hasattr(station, "name") else f"Not found: {station_code}",
+                            name_code[State.station_code],
                             as_="h2",
                             size="7",
                             weight="bold",
