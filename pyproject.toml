@@ -5,6 +5,7 @@ description = "Seachain an Bhearna: Track trains and buses across Ireland in rea
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "python-dotenv>=1.2.4",
     "reflex>=0.11.0",
     "reflex-mapcn>=0.3.0",
     "requests>=2.34.2",
