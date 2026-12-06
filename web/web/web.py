@@ -31,7 +31,7 @@ def get_markers():
     ) for stat in rail_api.get_stations()]
 
 def train_info(train):
-    return rx.vstack(
+    return rx.cond(train["Origin"] == None, rx.vstack(
         rx.heading(
             f"{train["Origin"]} - {train["Destination"]}",
             as_="h5",
@@ -54,7 +54,13 @@ def train_info(train):
             size="3",
             color="black"
         )
-    )
+    ), rx.vstack(rx.heading(
+        "No trains at this station",
+        as_="h5",
+        size="4",
+        weight="bold",
+        color="black"
+    ),))
 
 def index() -> rx.Component:
     return rx.box(
